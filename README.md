@@ -80,3 +80,7 @@ Everything is in `index.html`. The main settings:
 - One HTML file with no build step
 - [Three.js](https://threejs.org/) r160, loaded from unpkg
 - Textures are drawn in code at runtime, so there are no image files
+
+## Deployment
+
+The site is hosted on [Cloudflare Pages](https://pages.cloudflare.com/), which is connected directly to this GitHub repo. Every push to `main` deploys automatically, so there's no build step or GitHub Actions workflow to maintain.
