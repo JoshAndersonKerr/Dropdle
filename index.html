@@ -89,8 +89,8 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87b6e8);
-scene.fog = new THREE.Fog(0x87b6e8, 200, 700);
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1000);
+scene.fog = new THREE.Fog(0x87b6e8, 400, 1400);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 2000);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.9));
 const sun = new THREE.DirectionalLight(0xffffff, 1.2);
@@ -196,6 +196,14 @@ function cellGrid(sx, sz, cell, fn) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) fn(-sx / 2 + cw * (i + .5), -sz / 2 + cd * (j + .5), cw, cd, i, j);
 }
 
+// Formation outline for movers: keep only grid cells whose centre lies inside the shape
+function inShape(shape, x, z, sx, sz) {
+  const u = x / (sx / 2), v = z / (sz / 2);
+  if (shape === 'circle') return u * u + v * v <= 1.05;
+  if (shape === 'rhombus') return Math.abs(u) + Math.abs(v) <= 1.05;
+  return true;
+}
+
 function makeVisual(o, i) {
   const [sx, sy, sz] = o.size, g = new THREE.Group();
   let anim = null;
@@ -226,6 +234,7 @@ function makeVisual(o, i) {
     if (i % 2 === 0) { // flock of birds
       const birds = [];
       cellGrid(sx, sz, 2.6, (x, z, cw, cd, a, b) => {
+        if (!inShape(o.shape, x, z, sx, sz)) return;
         const s = Math.min(cw, cd) * 0.42, bird = new THREE.Group();
         const body = MAT.birdBody[(a + b + i) % 3];
         bird.add(part(GEO.sphere, body, s * .45, s * .35, s, 0, 0, 0));
@@ -245,6 +254,7 @@ function makeVisual(o, i) {
     } else { // rack of sport balls rolling along
       const balls = [], r = sy / 2;
       cellGrid(sx, sz, sy, (x, z, cw, cd, a, b) => {
+        if (!inShape(o.shape, x, z, sx, sz)) return;
         const rr = Math.min(r, cw / 2, cd / 2);
         const m = part(GEO.sphere, MAT.balls[(a * 3 + b + i) % 4], rr, rr, rr, x, 0, z);
         balls.push(m); g.add(m);
@@ -269,18 +279,19 @@ function makeVisual(o, i) {
 function generateLevel(idx) {
   const rng = mulberry32(hashStr(dateKey + ':' + idx));
   const R = (a, b) => a + rng() * (b - a);
-  const H = 220 + idx * 50;
+  const H = 440 + idx * 100;
   const ang = R(0, Math.PI * 2), dist = R(25, 45 + idx * 6);
   const target = { x: Math.cos(ang) * dist, z: Math.sin(ang) * dist, r: 4.2 - idx * 0.45 };
   const obstacles = [];
-  const EXTRA_EARLY = [10, 8, 6]; // extra obstacles for levels 1-3
-  const count = 30 + idx * 10 + (EXTRA_EARLY[idx] || 0);
+  const EXTRA_EARLY = [20, 16, 12]; // extra obstacles for levels 1-3
+  const count = 80 + idx * 25 + (EXTRA_EARLY[idx] || 0);
   const SPREAD = 30;
   const OBSTACLE_SCALE = 1.5;
   // Containing wall: circle around the tower→pad path
   const wall = { x: target.x / 2, z: target.z / 2, r: dist / 2 + 24 };
-  for (let i = 0; i < count; i++) {
-    const y = R(10, H - 14);
+  const EXTRA_NEAR_PAD = Math.round(count * 0.33); // extra obstacles in the bottom third, near the pad
+  for (let i = 0; i < count + EXTRA_NEAR_PAD; i++) {
+    const y = i < count ? R(10, H - 14) : R(10, H / 3);
     const t = 1 - y / H;
     let cx = target.x * t + R(-SPREAD, SPREAD), cz = target.z * t + R(-SPREAD, SPREAD);
     // keep obstacle centers inside the wall
@@ -291,7 +302,7 @@ function generateLevel(idx) {
     if (roll < 0.45) {
       o = { type: 'slab', size: [R(4, 10), R(1, 2), R(4, 10)] };
     } else if (roll < 0.75 || idx === 0) {
-      o = { type: 'mover', size: [R(4, 8), 1.2, R(4, 8)], axis: rng() < .5 ? 'x' : 'z', amp: R(5, 12), speed: R(0.6, 1.4 + idx * 0.25), phase: R(0, 6.28) };
+      o = { type: 'mover', size: [R(4, 8), 1.2, R(4, 8)], axis: rng() < .5 ? 'x' : 'z', amp: R(5, 12), speed: R(0.6, 1.4 + idx * 0.25), phase: R(0, 6.28), shape: ['square', 'rhombus', 'circle'][Math.floor(rng() * 3)] };
     } else {
       o = { type: 'spinner', size: [R(14, 22), 1, 1.4], speed: R(0.6, 1.2 + idx * 0.25) * (rng() < .5 ? -1 : 1), phase: R(0, 6.28) };
     }
@@ -511,7 +522,12 @@ function hitsObstacle(p) {
     const cx = THREE.MathUtils.clamp(tmp.x, -o.half.x, o.half.x);
     const cy = THREE.MathUtils.clamp(tmp.y, -o.half.y, o.half.y);
     const cz = THREE.MathUtils.clamp(tmp.z, -o.half.z, o.half.z);
-    if ((tmp.x - cx) ** 2 + (tmp.y - cy) ** 2 + (tmp.z - cz) ** 2 < PR * PR) return true;
+    if ((tmp.x - cx) ** 2 + (tmp.y - cy) ** 2 + (tmp.z - cz) ** 2 >= PR * PR) continue;
+    // round and diamond formations leave their box corners empty
+    const u = Math.abs(tmp.x) / (o.half.x + PR), w = Math.abs(tmp.z) / (o.half.z + PR);
+    if (o.shape === 'circle' && u * u + w * w > 1) continue;
+    if (o.shape === 'rhombus' && u + w > 1) continue;
+    return true;
   }
   return false;
 }

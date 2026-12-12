@@ -39,16 +39,16 @@ python -m http.server
 
 Levels are generated from the local date using a seeded random number generator, so everyone gets the same five levels on the same day. Each level is harder than the last:
 
-- The tower gets taller: 220 m on level 1, up to 420 m on level 5.
+- The tower gets taller: 440 m on level 1, up to 840 m on level 5.
 - The pad gets smaller and farther away.
-- Obstacles move faster. Levels 1–3 get some extra obstacles, and levels 4–5 have the most.
+- Obstacles move faster. There are more obstacles on every level: levels 1–3 get some extras, and levels 4–5 have the most. A third more are packed into the bottom third of the fall, near the pad.
 
 Obstacles come in three types:
 
 | Type | Behaviour | Looks like |
 |---|---|---|
 | Still | Doesn't move | Boulders, log rafts, crate stacks, hay bales |
-| Mover | Slides back and forth | Flocks of birds, rolling sport balls |
+| Mover | Slides back and forth | Flocks of birds, rolling sport balls, in a square, diamond or circle formation |
 | Spinner | Spins in place | Logs, steel girders |
 
 ## Progress & sharing
