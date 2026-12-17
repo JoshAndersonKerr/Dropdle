@@ -210,6 +210,7 @@ function makeVisual(o, i) {
   if (o.type === 'slab') {
     const v = i % 4;
     if (v === 0 || v === 2) { // boulder
+      o.boulder = true;
       const geo = new THREE.IcosahedronGeometry(1, 2), pos = geo.attributes.position;
       for (let k = 0; k < pos.count; k++) {
         const n = 0.85 + 0.15 * Math.abs(Math.sin(pos.getX(k) * 7.1 + i) * Math.cos(pos.getZ(k) * 5.3 + pos.getY(k) * 3.7));
@@ -336,7 +337,11 @@ function buildLevel(idx) {
   pad.position.set(target.x, 0.15, target.z); pad.receiveShadow = true; levelGroup.add(pad);
   const bull = new THREE.Mesh(new THREE.CylinderGeometry(target.r * 0.35, target.r * 0.35, 0.32, 32), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   bull.position.copy(pad.position); levelGroup.add(bull);
-  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, H * 1.2, 8), new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.25 }));
+  // bright core + soft glow, unaffected by fog so it reads from the top of the tower
+  const beaconGeo = r => new THREE.CylinderGeometry(r, r, H * 1.2, 16, 1, true);
+  const beaconMat = o => new THREE.MeshBasicMaterial({ color: 0x5dffa4, transparent: true, opacity: o, fog: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const beacon = new THREE.Mesh(beaconGeo(0.6), beaconMat(0.75));
+  beacon.add(new THREE.Mesh(beaconGeo(1.6), beaconMat(0.25)));
   beacon.position.set(target.x, H * 0.6, target.z); levelGroup.add(beacon);
 
   // Containing wall (glassy cylinder with guide rings)
@@ -523,6 +528,11 @@ function hitsObstacle(p) {
     const cy = THREE.MathUtils.clamp(tmp.y, -o.half.y, o.half.y);
     const cz = THREE.MathUtils.clamp(tmp.z, -o.half.z, o.half.z);
     if ((tmp.x - cx) ** 2 + (tmp.y - cy) ** 2 + (tmp.z - cz) ** 2 >= PR * PR) continue;
+    // boulders are lumpy ellipsoids (radius 0.85–1.0 of the box half-size), not boxes
+    if (o.boulder) {
+      const k = 0.9, a = tmp.x / (o.half.x * k + PR), b = tmp.y / (o.half.y * k + PR), c = tmp.z / (o.half.z * k + PR);
+      if (a * a + b * b + c * c > 1) continue;
+    }
     // round and diamond formations leave their box corners empty
     const u = Math.abs(tmp.x) / (o.half.x + PR), w = Math.abs(tmp.z) / (o.half.z + PR);
     if (o.shape === 'circle' && u * u + w * w > 1) continue;
@@ -571,7 +581,7 @@ function step(dt) {
 
   if (p.y <= PR + 0.3) {
     const d = Math.hypot(p.x - level.target.x, p.z - level.target.z);
-    if (d <= level.target.r) succeed(); else fail('Missed the pad');
+    if (d <= level.target.r + PR * 0.6) succeed(); // forgiving: counts once most of the ball is over the pad else fail('Missed the pad');
   }
 }
 
@@ -620,7 +630,7 @@ function tick() {
   dropMarker.position.x = p.x; dropMarker.position.z = p.z;
   if (level) {
     const dT = Math.hypot(p.x - level.target.x, p.z - level.target.z);
-    dropMarker.material.color.set(dT <= level.target.r ? 0x3ddc84 : 0xff5a36);
+    dropMarker.material.color.set(dT <= level.target.r + PR * 0.6 ?0x3ddc84 : 0xff5a36);
     document.getElementById('alt').textContent = `Altitude ${Math.max(0, p.y - PR).toFixed(0)} m · Pad ${dT.toFixed(0)} m away`;
   }
 
