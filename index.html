@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dropdle</title>
 <style>
   * { box-sizing: border-box; }
@@ -26,6 +26,27 @@
   button { background: #3ddc84; color: #0d1420; border: 0; border-radius: 10px; padding: 12px 26px; font-size: 18px; font-weight: 700; cursor: pointer; margin: 4px; }
   button.secondary { background: #2c3b57; color: #fff; }
   .hidden { display: none !important; }
+  /* Touch controls */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  body.touch #touch { display: block; }
+  body.touch canvas { touch-action: none; }
+  body.touch, body.touch * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #stickZone { position: absolute; left: 0; bottom: 0; width: 60%; height: 65%; pointer-events: auto; touch-action: none; }
+  #stickBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); pointer-events: none; }
+  #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.55); }
+  .tbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.45); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; }
+  .tbtn.on { background: rgba(61,220,132,.55); }
+  #jumpBtn { right: 24px; bottom: 40px; width: 86px; height: 86px; font-size: 16px; }
+  #resetBtn { right: 34px; bottom: 146px; width: 60px; height: 60px; font-size: 22px; }
+  body.touch #help { display: none; }
+  body.touch #alt { bottom: auto; top: 64px; left: 0; right: 0; text-align: center; font-size: 15px; }
+  @media (max-width: 600px) {
+    #hud { padding: 10px; font-size: 14px; }
+    #hud .pill { padding: 5px 10px; }
+    #levels span { width: 10px; height: 10px; }
+    .card { margin: 0 14px; padding: 22px 20px; }
+    .card h1 { font-size: 32px; }
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -40,6 +61,11 @@
 <div id="alt"></div>
 <div id="help">Click to capture mouse · Mouse: look · Wheel: zoom · Esc: release<br>WASD / Arrows: move &amp; steer · Space: jump · R: reset to checkpoint</div>
 <div id="flash"></div>
+<div id="touch">
+  <div id="stickZone"><div id="stickBase" class="hidden"><div id="stickKnob"></div></div></div>
+  <button class="tbtn" id="resetBtn" aria-label="Reset to checkpoint">↺</button>
+  <button class="tbtn" id="jumpBtn">JUMP</button>
+</div>
 
 <div class="overlay" id="startScreen">
   <div class="card">
@@ -389,8 +415,8 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 // Mouse look (pointer lock, with click-drag fallback)
 const look = { yaw: 0, pitch: 0.55, dist: 12, dragging: false };
 const SENS = 0.0025;
-renderer.domElement.addEventListener('click', () => { if (state.running) renderer.domElement.requestPointerLock?.(); });
-renderer.domElement.addEventListener('mousedown', () => look.dragging = true);
+renderer.domElement.addEventListener('click', () => { if (state.running && !IS_TOUCH) renderer.domElement.requestPointerLock?.(); });
+renderer.domElement.addEventListener('mousedown', () => { if (!IS_TOUCH) look.dragging = true; });
 addEventListener('mouseup', () => look.dragging = false);
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== renderer.domElement && !look.dragging) return;
@@ -398,6 +424,54 @@ addEventListener('mousemove', e => {
   look.pitch = THREE.MathUtils.clamp(look.pitch + e.movementY * SENS, -0.35, 1.5);
 });
 addEventListener('wheel', e => { look.dist = THREE.MathUtils.clamp(look.dist + e.deltaY * 0.01, 5, 30); }, { passive: true });
+
+// ---------- Touch controls ----------
+// Fixed, steep camera + virtual joystick (analog) + jump/reset buttons.
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches;
+const stick = { x: 0, z: 0, id: null, ox: 0, oy: 0 };
+if (IS_TOUCH) {
+  document.body.classList.add('touch');
+  Object.assign(look, { yaw: 0, pitch: 1.05, dist: 16 });
+  const zone = document.getElementById('stickZone'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
+  const RADIUS = 55, DEAD = 0.12;
+  const moveStick = t => {
+    let dx = t.clientX - stick.ox, dy = t.clientY - stick.oy;
+    const d = Math.hypot(dx, dy);
+    if (d > RADIUS) { dx *= RADIUS / d; dy *= RADIUS / d; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const m = Math.min(d, RADIUS) / RADIUS;
+    // dead zone, then rescale so small drags give fine control
+    const k = m < DEAD ? 0 : (m - DEAD) / (1 - DEAD) / (m || 1);
+    stick.x = dx / RADIUS * k; stick.z = dy / RADIUS * k;
+  };
+  const endStick = () => { stick.id = null; stick.x = stick.z = 0; base.classList.add('hidden'); knob.style.transform = ''; };
+  zone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (stick.id !== null) return;
+    const t = e.changedTouches[0];
+    stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY;
+    base.style.left = t.clientX + 'px'; base.style.top = t.clientY + 'px';
+    base.classList.remove('hidden');
+    moveStick(t);
+  }, { passive: false });
+  zone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) if (t.identifier === stick.id) moveStick(t);
+  }, { passive: false });
+  const onEnd = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) endStick(); };
+  zone.addEventListener('touchend', onEnd); zone.addEventListener('touchcancel', onEnd);
+
+  const jump = document.getElementById('jumpBtn');
+  const setJump = on => e => { e.preventDefault(); keys.Space = on; jump.classList.toggle('on', on); };
+  jump.addEventListener('touchstart', setJump(true), { passive: false });
+  jump.addEventListener('touchend', setJump(false)); jump.addEventListener('touchcancel', setJump(false));
+  document.getElementById('resetBtn').addEventListener('touchstart', e => {
+    e.preventDefault(); if (state.running && !state.dead) fail('Reset');
+  }, { passive: false });
+  const how = document.createElement('p');
+  how.innerHTML = '<b>Drag</b> on the left to steer · <b>JUMP</b> to leave the platform · <b>↺</b> to reset';
+  document.getElementById('startBtn').before(how);
+}
 
 function spawnAtCheckpoint() {
   player.position.set(0, level.H + PR, 2.5);
@@ -513,6 +587,7 @@ function input() {
   if (keys.KeyD || keys.ArrowRight) x += 1;
   const l = Math.hypot(x, z) || 1;
   x /= l; z /= l;
+  if (stick.x || stick.z) { x = stick.x; z = stick.z; } // analog joystick, magnitude 0..1
   // rotate input by camera yaw so W always moves where the camera faces
   const c = Math.cos(look.yaw), s = Math.sin(look.yaw);
   return [x * c + z * s, -x * s + z * c];
@@ -581,7 +656,9 @@ function step(dt) {
 
   if (p.y <= PR + 0.3) {
     const d = Math.hypot(p.x - level.target.x, p.z - level.target.z);
-    if (d <= level.target.r + PR * 0.6) succeed(); // forgiving: counts once most of the ball is over the pad else fail('Missed the pad');
+    // forgiving: counts once most of the ball is over the pad
+    if (d <= level.target.r + PR * 0.6) succeed();
+    else fail('Missed the pad');
   }
 }
 
