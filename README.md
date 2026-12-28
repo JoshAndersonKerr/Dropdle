@@ -84,3 +84,15 @@ Everything is in `index.html`. The main settings:
 ## Deployment
 
 The site is hosted on [Cloudflare Pages](https://pages.cloudflare.com/), which is connected directly to this GitHub repo. Every push to `main` deploys automatically, so there's no build step or GitHub Actions workflow to maintain.
+
+## Testing
+
+The tests use [Playwright](https://playwright.dev) to play the game in a real Chromium browser, on a desktop and on an emulated phone (Pixel 7). They need Node.js and an internet connection, since the page loads Three.js from a CDN.
+
+```sh
+npm install
+npx playwright install chromium   # first time only
+npm test
+```
+
+The game exposes `window.__dropdle` (at the end of `index.html`) so the tests can read its state and run the physics directly.

@@ -716,6 +716,13 @@ function tick() {
 }
 tick();
 
+// Read-only handle for the automated tests in tests/ (not used by the game itself)
+window.__dropdle = {
+  state, keys, look, stick, player, PR, TOTAL_LEVELS, IS_TOUCH, dateKey, dayNumber,
+  get level() { return level; },
+  generateLevel, startLevel, step, input, hitsObstacle, fail, succeed, fmt,
+};
+
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
