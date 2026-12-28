@@ -431,7 +431,7 @@ const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPo
 const stick = { x: 0, z: 0, id: null, ox: 0, oy: 0 };
 if (IS_TOUCH) {
   document.body.classList.add('touch');
-  Object.assign(look, { yaw: 0, pitch: 1.05, dist: 16 });
+  Object.assign(look, { yaw: 0, pitch: 1.15, dist: 16 });
   const zone = document.getElementById('stickZone'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
   const RADIUS = 55, DEAD = 0.12;
   const moveStick = t => {

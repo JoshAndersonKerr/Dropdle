@@ -22,7 +22,7 @@ test.describe('touch device', () => {
     await expect(page.locator('#resetBtn')).toBeVisible();
     await expect(page.locator('#startScreen')).toContainText('Drag on the left to steer');
     const look = await page.evaluate(() => ({ ...window.__dropdle.look }));
-    expect(look).toMatchObject({ yaw: 0, pitch: 1.05, dist: 16 });
+    expect(look).toMatchObject({ yaw: 0, pitch: 1.15, dist: 16 });
   });
 
   test('HUD and start card fit on a phone screen', async ({ page }) => {
@@ -118,6 +118,6 @@ test.describe('touch device', () => {
     await touch(page, '#stickZone', 'touchstart', 100, 600);
     await touch(page, '#stickZone', 'touchmove', 150, 560);
     await touch(page, '#stickZone', 'touchend', 150, 560);
-    expect(await page.evaluate(() => ({ ...window.__dropdle.look }))).toMatchObject({ yaw: 0, pitch: 1.05, dist: 16 });
+    expect(await page.evaluate(() => ({ ...window.__dropdle.look }))).toMatchObject({ yaw: 0, pitch: 1.15, dist: 16 });
   });
 });
