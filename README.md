@@ -4,9 +4,11 @@ A daily 3D falling game that runs in the browser. Jump off a tower, steer your f
 
 ## Playing
 
-Open `index.html` in a modern browser. The page loads Three.js from a CDN (an online code library), so you need an internet connection. If your browser won't load it straight from the file, serve the folder locally instead:
+Serve the folder locally and open the address it prints in a modern browser. Opening `index.html` straight from disk won't work, because browsers block JavaScript modules on `file://` pages. The page loads Three.js from a CDN (an online code library), so you also need an internet connection.
 
 ```sh
+npm run serve   # http://localhost:4173, needs Node.js but no install
+# or
 npx serve .
 # or
 python -m http.server
@@ -64,22 +66,36 @@ Obstacles come in three types:
 
 ## Tweaking
 
-Everything is in `index.html`. The main settings:
+The page and its styles are in `index.html`; the game code is in `js/`. The main settings:
 
 | What | Where |
 |---|---|
-| Tower height, pad size/distance, obstacle count | `generateLevel()`: `H`, `target`, `count`, `EXTRA_EARLY` |
-| Obstacle spread, size, wall size | `SPREAD`, `OBSTACLE_SCALE`, `wall.r` in `generateLevel()` |
-| Gravity, fall speed, steering | `GRAV`, `TERMINAL`, `AIR_ACC`, `AIR_MAX` |
-| Mouse sensitivity | `SENS` |
-| Obstacle models | `makeVisual()` |
-| Wall opacity | wall material in `buildLevel()` |
+| Tower height, pad size/distance, obstacle count | `generateLevel()` in `js/level.js`: `H`, `target`, `count`, `EXTRA_EARLY` |
+| Obstacle spread, size, wall size | `SPREAD`, `OBSTACLE_SCALE`, `wall.r` in `generateLevel()` in `js/level.js` |
+| Gravity, fall speed, steering | `GRAV`, `TERMINAL`, `AIR_ACC`, `AIR_MAX` in `js/physics.js` |
+| Mouse sensitivity | `SENS` in `js/input.js` |
+| Obstacle models | `makeVisual()` in `js/visuals.js` |
+| Wall opacity | wall material in `buildLevel()` in `js/level.js` |
 
 ## Tech
 
-- One HTML file with no build step
+- Plain HTML and JavaScript modules with no build step
 - [Three.js](https://threejs.org/) r160, loaded from unpkg
 - Textures are drawn in code at runtime, so there are no image files
+
+| File | Contents |
+|---|---|
+| `js/main.js` | Entry point: frame loop, camera, test handle |
+| `js/daily.js` | Date, puzzle number, seeded random numbers |
+| `js/scene.js` | Renderer, camera, lights, ground, player |
+| `js/visuals.js` | Obstacle textures and models |
+| `js/level.js` | Level generation and obstacle movement |
+| `js/state.js` | Shared game state |
+| `js/input.js` | Keyboard, mouse and touch controls |
+| `js/hud.js` | On-screen text and win screen |
+| `js/game.js` | Level flow, resets, saving progress |
+| `js/menu.js` | Start/win buttons, loading saved progress |
+| `js/physics.js` | Movement and collisions |
 
 ## Deployment
 
@@ -95,4 +111,4 @@ npx playwright install chromium   # first time only
 npm test
 ```
 
-The game exposes `window.__dropdle` (at the end of `index.html`) so the tests can read its state and run the physics directly.
+The game exposes `window.__dropdle` (at the end of `js/main.js`) so the tests can read its state and run the physics directly.

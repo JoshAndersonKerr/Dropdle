@@ -1,4 +1,4 @@
-// Shared helpers. The page exposes window.__dropdle (see the end of index.html).
+// Shared helpers. The page exposes window.__dropdle (see the end of js/main.js).
 export const FIXED_DATE = new Date('2026-03-15T12:00:00');
 
 /** Open the game on a fixed date, with no saved progress unless `storage` is given. */
