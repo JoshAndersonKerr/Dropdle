@@ -4,50 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dropdle</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1420; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #fff; }
-  canvas { display: block; }
-  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 14px 20px; pointer-events: none; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,.6); font-size: 18px; }
-  #hud .pill { background: rgba(0,0,0,.35); padding: 6px 14px; border-radius: 999px; }
-  #levels { display: flex; gap: 6px; align-items: center; }
-  #levels span { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.25); display: inline-block; }
-  #levels span.done { background: #3ddc84; }
-  #levels span.cur { background: #ffd54a; }
-  #alt { position: fixed; bottom: 18px; left: 20px; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
-  #help { position: fixed; bottom: 18px; right: 20px; opacity: .75; font-size: 14px; text-align: right; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
-  #flash { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 44px; font-weight: 800; pointer-events: none; opacity: 0; transition: opacity .25s; text-shadow: 0 4px 12px rgba(0,0,0,.7); }
-  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,10,20,.72); backdrop-filter: blur(4px); }
-  .card { background: #182235; border: 1px solid #2c3b57; border-radius: 16px; padding: 28px 34px; max-width: 440px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-  .card h1 { margin: 0 0 6px; font-size: 40px; letter-spacing: 1px; }
-  .card p { color: #c5d0e6; line-height: 1.5; }
-  .card .stats { display: flex; justify-content: center; gap: 28px; margin: 18px 0; }
-  .card .stats div b { display: block; font-size: 30px; color: #ffd54a; }
-  button { background: #3ddc84; color: #0d1420; border: 0; border-radius: 10px; padding: 12px 26px; font-size: 18px; font-weight: 700; cursor: pointer; margin: 4px; }
-  button.secondary { background: #2c3b57; color: #fff; }
-  .hidden { display: none !important; }
-  /* Touch controls */
-  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
-  body.touch #touch { display: block; }
-  body.touch canvas { touch-action: none; }
-  body.touch, body.touch * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  #stickZone { position: absolute; left: 0; bottom: 0; width: 60%; height: 65%; pointer-events: auto; touch-action: none; }
-  #stickBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); pointer-events: none; }
-  #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.55); }
-  .tbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.45); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; }
-  .tbtn.on { background: rgba(61,220,132,.55); }
-  #jumpBtn { right: 24px; bottom: 40px; width: 86px; height: 86px; font-size: 16px; }
-  #resetBtn { right: 34px; bottom: 146px; width: 60px; height: 60px; font-size: 22px; }
-  body.touch #help { display: none; }
-  body.touch #alt { bottom: auto; top: 64px; left: 0; right: 0; text-align: center; font-size: 15px; }
-  @media (max-width: 600px) {
-    #hud { padding: 10px; font-size: 14px; }
-    #hud .pill { padding: 5px 10px; }
-    #levels span { width: 10px; height: 10px; }
-    .card { margin: 0 14px; padding: 22px 20px; }
-    .card h1 { font-size: 32px; }
-  }
-</style>
+<link rel="stylesheet" href="css/style.css">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>

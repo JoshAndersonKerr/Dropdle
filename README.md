@@ -66,7 +66,7 @@ Obstacles come in three types:
 
 ## Tweaking
 
-The page and its styles are in `index.html`; the game code is in `js/`. The main settings:
+The page is in `index.html`, its styles are in `css/style.css`, and the game code is in `js/`. The main settings:
 
 | What | Where |
 |---|---|
@@ -79,12 +79,13 @@ The page and its styles are in `index.html`; the game code is in `js/`. The main
 
 ## Tech
 
-- Plain HTML and JavaScript modules with no build step
+- Plain HTML, CSS and JavaScript modules with no build step
 - [Three.js](https://threejs.org/) r160, loaded from unpkg
 - Textures are drawn in code at runtime, so there are no image files
 
 | File | Contents |
 |---|---|
+| `css/style.css` | All page styles |
 | `js/main.js` | Entry point: frame loop, camera, test handle |
 | `js/daily.js` | Date, puzzle number, seeded random numbers |
 | `js/scene.js` | Renderer, camera, lights, ground, player |
