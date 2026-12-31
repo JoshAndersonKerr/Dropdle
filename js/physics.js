@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PR, player } from './scene.js';
 import { level } from './level.js';
+import { hitsFloor } from './floors.js';
 import { state } from './state.js';
 import { keys, input } from './input.js';
 import { fail, succeed } from './game.js';
@@ -68,7 +69,7 @@ export function step(dt) {
   // Tower side
   if (p.y < level.H - 1 && Math.hypot(p.x, p.z) < 2.6 + PR) return fail('Hit the tower');
 
-  if (hitsObstacle(p)) return fail('Crashed');
+  if (hitsObstacle(p) || hitsFloor(p, level.floors)) return fail('Crashed');
 
   if (p.y <= PR + 0.3) {
     const d = Math.hypot(p.x - level.target.x, p.z - level.target.z);

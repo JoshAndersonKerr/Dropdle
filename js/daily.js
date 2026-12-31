@@ -8,3 +8,9 @@ export function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; l
 
 export const TOTAL_LEVELS = 5;
 export const STORE_KEY = 'dropdle-' + dateKey;
+
+// Each day is all moving obstacles or all floors.
+export function levelTypeFor(key) { return mulberry32(hashStr('type:' + key))() < 0.5 ? 'floors' : 'movers'; }
+// For trying out either type while developing: http://localhost:4173/?type=floors (ignored on the live site)
+const forced = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('type');
+export const levelType = ['floors', 'movers'].includes(forced) ? forced : levelTypeFor(dateKey);

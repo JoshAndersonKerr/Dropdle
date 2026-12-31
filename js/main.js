@@ -1,8 +1,9 @@
 // Entry point: the frame loop, camera and test handle.
 import * as THREE from 'three';
-import { TOTAL_LEVELS, dateKey, dayNumber } from './daily.js';
+import { TOTAL_LEVELS, dateKey, dayNumber, levelType, levelTypeFor } from './daily.js';
 import { renderer, scene, camera, sun, PR, player, dropMarker } from './scene.js';
 import { level, generateLevel, updateObstacles } from './level.js';
+import { FLOOR_T, hitsFloor } from './floors.js';
 import { state } from './state.js';
 import { keys, look, stick, IS_TOUCH, input } from './input.js';
 import { fmt } from './hud.js';
@@ -55,7 +56,13 @@ function tick() {
   dropMarker.position.x = p.x; dropMarker.position.z = p.z;
   if (level) {
     const dT = Math.hypot(p.x - level.target.x, p.z - level.target.z);
-    dropMarker.material.color.set(dT <= level.target.r + PR * 0.6 ?0x3ddc84 : 0xff5a36);
+    // floors already passed are hidden so they don't block the view of the ball
+    for (const f of level.floors) f.mesh.visible = p.y > f.y;
+    // the marker sits on the next surface below: green means a hole (floors) or the pad (ground)
+    const next = level.floors.find(f => f.y < p.y);
+    const safe = next ? !hitsFloor({ x: p.x, y: next.y, z: p.z }, [next]) : dT <= level.target.r + PR * 0.6;
+    dropMarker.position.y = next ? next.y + FLOOR_T / 2 + 0.1 : 0.05;
+    dropMarker.material.color.set(safe ? 0x3ddc84 : 0xff5a36);
     document.getElementById('alt').textContent = `Altitude ${Math.max(0, p.y - PR).toFixed(0)} m · Pad ${dT.toFixed(0)} m away`;
   }
 
@@ -66,7 +73,7 @@ tick();
 
 // Read-only handle for the automated tests in tests/ (not used by the game itself)
 window.__dropdle = {
-  state, keys, look, stick, player, PR, TOTAL_LEVELS, IS_TOUCH, dateKey, dayNumber,
+  state, keys, look, stick, player, PR, TOTAL_LEVELS, IS_TOUCH, dateKey, dayNumber, levelType, levelTypeFor,
   get level() { return level; },
-  generateLevel, startLevel, step, input, hitsObstacle, fail, succeed, fmt,
+  generateLevel, startLevel, step, input, hitsObstacle, hitsFloor, fail, succeed, fmt,
 };

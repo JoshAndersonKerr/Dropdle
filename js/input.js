@@ -1,6 +1,7 @@
 // Keyboard, mouse look and touch controls.
 import * as THREE from 'three';
 import { renderer } from './scene.js';
+import { levelType } from './daily.js';
 import { state } from './state.js';
 import { fail } from './game.js';
 
@@ -9,7 +10,8 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyR' &&
 addEventListener('keyup', e => { keys[e.code] = false; });
 
 // Mouse look (pointer lock, with click-drag fallback)
-export const look = { yaw: 0, pitch: 0.55, dist: 12, dragging: false };
+// steeper on floor days, so the ring on the next floor is in view
+export const look = { yaw: 0, pitch: levelType === 'floors' ? 0.9 : 0.55, dist: 12, dragging: false };
 const SENS = 0.0025;
 renderer.domElement.addEventListener('click', () => { if (state.running && !IS_TOUCH) renderer.domElement.requestPointerLock?.(); });
 renderer.domElement.addEventListener('mousedown', () => { if (!IS_TOUCH) look.dragging = true; });

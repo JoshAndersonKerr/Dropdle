@@ -43,7 +43,12 @@ Levels are generated from the local date using a seeded random number generator,
 
 - The tower gets taller: 440 m on level 1, up to 840 m on level 5.
 - The pad gets smaller and farther away.
-- Obstacles move faster. There are more obstacles on every level: levels 1–3 get some extras, and levels 4–5 have the most. A third more are packed into the bottom third of the fall, near the pad.
+
+Each day is one of two types, picked at random from the date: all five levels have moving obstacles, or all five have floors.
+
+### Moving obstacle days
+
+- Obstacles move faster on later levels. There are more obstacles on every level: levels 1–3 get some extras, and levels 4–5 have the most. A third more are packed into the bottom third of the fall, near the pad.
 
 Obstacles come in three types:
 
@@ -52,6 +57,16 @@ Obstacles come in three types:
 | Still | Doesn't move | Boulders, log rafts, crate stacks, hay bales |
 | Mover | Slides back and forth | Flocks of birds, rolling sport balls, in a square, diamond or circle formation |
 | Spinner | Spins in place | Logs, steel girders |
+
+### Floor days
+
+- Floors span the whole level, about 55 m apart: 7 on level 1, up to 14 on level 5. Touching one counts as hitting an obstacle, unless at least 65% of the ball's width is over a hole.
+- Each floor has a random number of holes in random shapes, between 3 and 5 times the size of the ball. Later levels have fewer.
+- One hole in the last floor is always directly above the pad, and there is always a route of holes close enough together to reach it.
+- The ring sits on the next floor below you, and turns green when enough of the ball is over a hole to pass.
+- Floors disappear once you've passed them, so they don't block the camera.
+
+To try either type on your own computer, add `?type=floors` or `?type=movers` to the localhost address. The live site ignores this.
 
 ## Progress & sharing
 
@@ -72,6 +87,8 @@ The page is in `index.html`, its styles are in `css/style.css`, and the game cod
 |---|---|
 | Tower height, pad size/distance, obstacle count | `generateLevel()` in `js/level.js`: `H`, `target`, `count`, `EXTRA_EARLY` |
 | Obstacle spread, size, wall size | `SPREAD`, `OBSTACLE_SCALE`, `wall.r` in `generateLevel()` in `js/level.js` |
+| Floor spacing, hole size, how much of the ball must fit | `FLOOR_SPACING`, `HOLE_MIN`, `HOLE_MAX`, `BALL_FIT` in `js/floors.js` |
+| Number of holes | `count` in `generateFloors()` in `js/floors.js` |
 | Gravity, fall speed, steering | `GRAV`, `TERMINAL`, `AIR_ACC`, `AIR_MAX` in `js/physics.js` |
 | Mouse sensitivity | `SENS` in `js/input.js` |
 | Obstacle models | `makeVisual()` in `js/visuals.js` |
@@ -91,6 +108,7 @@ The page is in `index.html`, its styles are in `css/style.css`, and the game cod
 | `js/scene.js` | Renderer, camera, lights, ground, player |
 | `js/visuals.js` | Obstacle textures and models |
 | `js/level.js` | Level generation and obstacle movement |
+| `js/floors.js` | Floors: holes, models and collisions |
 | `js/state.js` | Shared game state |
 | `js/input.js` | Keyboard, mouse and touch controls |
 | `js/hud.js` | On-screen text and win screen |

@@ -1,13 +1,14 @@
 // Level generation, building the level in the scene, and obstacle movement.
 import * as THREE from 'three';
-import { dateKey, hashStr, mulberry32 } from './daily.js';
+import { dateKey, levelType, hashStr, mulberry32 } from './daily.js';
 import { scene } from './scene.js';
 import { makeVisual } from './visuals.js';
+import { generateFloors, buildFloor } from './floors.js';
 
 let levelGroup = null;
-export let level = null; // { H, target:{x,z,r}, obstacles:[] }
+export let level = null; // { H, target:{x,z,r}, obstacles:[], floors:[] }
 
-export function generateLevel(idx) {
+export function generateLevel(idx, type = levelType) {
   const rng = mulberry32(hashStr(dateKey + ':' + idx));
   const R = (a, b) => a + rng() * (b - a);
   const H = 440 + idx * 100;
@@ -20,6 +21,7 @@ export function generateLevel(idx) {
   const OBSTACLE_SCALE = 1.5;
   // Containing wall: circle around the tower→pad path
   const wall = { x: target.x / 2, z: target.z / 2, r: dist / 2 + 24 };
+  if (type === 'floors') return { H, target, obstacles, wall, floors: generateFloors(rng, idx, { H, target, wall }) };
   const EXTRA_NEAR_PAD = Math.round(count * 0.33); // extra obstacles in the bottom third, near the pad
   for (let i = 0; i < count + EXTRA_NEAR_PAD; i++) {
     const y = i < count ? R(10, H - 14) : R(10, H / 3);
@@ -45,7 +47,7 @@ export function generateLevel(idx) {
     if (y > H - 20 && Math.hypot(cx, cz) < 7 * OBSTACLE_SCALE) continue;
     obstacles.push(o);
   }
-  return { H, target, obstacles, wall };
+  return { H, target, obstacles, wall, floors: [] };
 }
 
 export function buildLevel(idx) {
@@ -84,6 +86,8 @@ export function buildLevel(idx) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(wall.r, 0.15, 6, 128), ringMat);
     ring.rotation.x = Math.PI / 2; ring.position.set(wall.x, y, wall.z); levelGroup.add(ring);
   }
+
+  level.floors.forEach((f, i) => levelGroup.add(buildFloor(f, i, wall)));
 
   // Obstacles
   level.obstacles.forEach((o, i) => {
